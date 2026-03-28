@@ -1,0 +1,114 @@
+{
+  "success": true,
+  "metadata": {
+    "parser_version": "1.1.0",
+    "models_used": {
+      "vision_extraction": "meta-llama/llama-4-scout-17b-16e-instruct",
+      "structuring": "llama-3.3-70b-versatile"
+    },
+    "total_pages_processed": 1,
+    "validation_warnings": [],
+    "sections_found": [
+      "personal_info",
+      "summary",
+      "work_experience",
+      "education",
+      "skills"
+    ],
+    "total_experience_entries": 2,
+    "total_education_entries": 1,
+    "total_skills": 9
+  },
+  "data": {
+    "personal_info": {
+      "full_name": "Alexander Scott",
+      "title": "Lead Embedded Software Engineer",
+      "email": "support@qwikresume.com",
+      "phone": "(123) 456 7899",
+      "location": "Los Angeles",
+      "linkedin": null,
+      "github": null,
+      "website": "www.qwikresume.com",
+      "other_links": []
+    },
+    "summary": "Seasoned Lead Embedded Software Engineer with over 10 years of experience in developing and optimizing embedded systems for various applications. I excel in leading teams through the software development lifecycle, ensuring high-quality deliverables. Committed to fostering innovation and leveraging my expertise to enhance system performance and reliability in challenging environments.",
+    "work_experience": [
+      {
+        "company": "Pineapple Enterprises",
+        "position": "Lead Embedded Software Engineer",
+        "start_date": "Jun/2019",
+        "end_date": "Ongoing",
+        "location": "Santa Monica, CA",
+        "description": "Engineered embedded application software for an automated plasmapheresis system, enhancing operational efficiency. Designed and implemented embedded software in C for an X86-compatible microprocessor. Developed software for main controller and safety processing unit on ARM Cortex M3 microcontrollers. Created user interface software using Photon application builder, improving user interaction. Executed software verification, integration, and unit testing on both device and simulator, ensuring compliance with specifications. Collaborated with system engineering teams in defining and validating new requirements. Authored comprehensive software verification test plans and documentation, enhancing project transparency.",
+        "achievements": [
+          "Led the development of a safety-critical embedded system, improving reliability by 30%",
+          "Successfully reduced software deployment time by 25% through process optimization",
+          "Streamlined the software testing process, achieving a 40% decrease in defects"
+        ]
+      },
+      {
+        "company": "Silver Lake Enterprises",
+        "position": "Consultant",
+        "start_date": "Jun/2015",
+        "end_date": "Jun/2019",
+        "location": "Seattle, WA",
+        "description": "Developed software for prepaid services billing systems, enhancing customer satisfaction. Conducted system testing for VIP applications, achieving successful ISPS6 Sprint certification. Created a proof-of-concept VoIP mobile app, demonstrating innovative capabilities. Developed a fully functional web-based desktop dialer, expanding service offerings. Delivered high-quality software on schedule, meeting critical project milestones.",
+        "achievements": []
+      }
+    ],
+    "education": [
+      {
+        "institution": "University of California, Berkeley",
+        "degree": "Master of Science in Computer Engineering",
+        "field_of_study": "Embedded Systems and Software Engineering",
+        "start_date": "Jun/2012",
+        "end_date": "Jun/2015",
+        "gpa": null,
+        "honors": null
+      }
+    ],
+    "skills": {
+      "technical": [
+        "HTML",
+        "CSS",
+        "React",
+        "Node.js",
+        "Angular"
+      ],
+      "soft": [
+        "Criticality",
+        "Detail-oriented",
+        "Diplomacy",
+        "Enthusiasm"
+      ],
+      "languages": [
+        {
+          "language": "English",
+          "proficiency": "fluent"
+        },
+        {
+          "language": "Russian",
+          "proficiency": "fluent"
+        },
+        {
+          "language": "Japanese",
+          "proficiency": "fluent"
+        }
+      ],
+      "tools": [],
+      "other": [
+        "Art",
+        "Volunteering",
+        "Hiking",
+        "Yoga"
+      ]
+    },
+    "certifications": [],
+    "projects": [],
+    "publications": [],
+    "awards": [],
+    "volunteer": [],
+    "references": null,
+    "additional_info": null
+  }
+}

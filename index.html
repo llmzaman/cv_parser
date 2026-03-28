@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Parser — Groq Vision</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --accent3: #00d4aa;
+    --text: #e8e8f0;
+    --text-dim: #8080a0;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 56px;
+  }
+
+  .logo {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.3);
+    color: var(--accent);
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Pipeline viz */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    overflow-x: auto;
+  }
+
+  .pipe-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 110px;
+  }
+
+  .pipe-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .pipe-node.active .pipe-icon {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(108,99,255,0.3);
+    animation: pulse 1.5s infinite;
+  }
+
+  .pipe-node.done .pipe-icon {
+    border-color: var(--accent3);
+    background: rgba(0,212,170,0.1);
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(108,99,255,0.3); }
+    50% { box-shadow: 0 0 25px rgba(108,99,255,0.6); }
+  }
+
+  .pipe-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .pipe-node.active .pipe-label,
+  .pipe-node.done .pipe-label { color: var(--text); }
+
+  .pipe-arrow {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), rgba(108,99,255,0.4), var(--border));
+    min-width: 20px;
+    margin-top: -22px;
+  }
+
+  /* Main layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .panel-header .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .panel-body { padding: 20px; }
+
+  /* Form */
+  .field { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  input[type="password"], input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text-dim); }
+
+  /* Drop zone */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.05);
+  }
+
+  .dropzone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dropzone-icon { font-size: 36px; margin-bottom: 12px; }
+
+  .dropzone-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .dropzone-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* Preview */
+  .preview-wrap {
+    margin-top: 16px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: none;
+    position: relative;
+  }
+
+  .preview-wrap img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    background: #000;
+  }
+
+  .preview-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    color: white;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Button */
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    margin-top: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #7c74ff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(108,99,255,0.4);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  .btn-secondary:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* Loading */
+  .loading-status {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: rgba(108,99,255,0.08);
+    border: 1px solid rgba(108,99,255,0.2);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .loading-status.show { display: flex; align-items: center; gap: 10px; }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(108,99,255,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent2);
+  }
+
+  .error-box.show { display: block; }
+
+  /* Output panel */
+  .output-panel {
+    grid-column: 1 / -1;
+    display: none;
+  }
+
+  .output-panel.show { display: block; }
+
+  /* Metadata cards */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .meta-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .meta-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  .meta-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Sections tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text); border-color: var(--text-dim); }
+
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  /* JSON output */
+  .json-output {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    max-height: 500px;
+    overflow-y: auto;
+    white-space: pre;
+    display: none;
+  }
+
+  .json-output.show { display: block; }
+
+  /* Section cards */
+  .sections-view { display: none; }
+  .sections-view.show { display: block; }
+
+  .section-block {
+    margin-bottom: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .section-title {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent3);
+    font-family: var(--mono);
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,212,170,0.05);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-content {
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .kv-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .kv-key { color: var(--text-dim); min-width: 110px; flex-shrink: 0; }
+  .kv-val { color: var(--text); word-break: break-word; }
+
+  .entry-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+
+  .entry-title {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .entry-sub {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+
+  .tag {
+    display: inline-block;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.25);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    margin: 2px;
+  }
+
+  .tag.green {
+    background: rgba(0,212,170,0.1);
+    border-color: rgba(0,212,170,0.25);
+    color: var(--accent3);
+  }
+
+  /* Warnings */
+  .warn-list {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(255,200,50,0.06);
+    border: 1px solid rgba(255,200,50,0.2);
+    border-radius: 8px;
+  }
+
+  .warn-list.show { display: block; }
+
+  .warn-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #ffcc33;
+    margin-bottom: 4px;
+  }
+
+  .warn-item::before { content: '⚠ '; }
+
+  /* Copy button */
+  .copy-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    float: right;
+  }
+
+  .copy-btn:hover { color: var(--accent3); border-color: var(--accent3); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">CV<span>.</span>parse</div>
+    <div class="badge">Groq Vision + LangGraph</div>
+  </header>
+
+  <!-- Pipeline visualization -->
+  <div class="pipeline">
+    <div class="pipe-node" id="node-upload">
+      <div class="pipe-icon">📄</div>
+      <div class="pipe-label">Upload<br>CV Image</div>
+    </div>
+    <div class="pipe-arrow"></div>
+    <div class="pipe-node" id="node-vision">
+      <div class="pipe-icon">👁</div>
+      <div class="pipe-label">Groq Vision<br>Extraction</div>
+    </div>
+    <div class="pipe-arrow"></div>
+    <div class="pipe-node" id="node-structure">
+      <div class="pipe-icon">🧠</div>
+      <div class="pipe-label">LLM<br>Structuring</div>
+    </div>
+    <div class="pipe-arrow"></div>
+    <div class="pipe-node" id="node-validate">
+      <div class="pipe-icon">✅</div>
+      <div class="pipe-label">LangGraph<br>Validate</div>
+    </div>
+    <div class="pipe-arrow"></div>
+    <div class="pipe-node" id="node-output">
+      <div class="pipe-icon">{ }</div>
+      <div class="pipe-label">JSON<br>Output</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- Left: Input Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="dot"></div>
+        Input
+      </div>
+      <div class="panel-body">
+
+        <div class="field">
+          <label>Groq API Key</label>
+          <input type="password" id="apiKey" placeholder="gsk_..." />
+        </div>
+
+        <div class="field">
+          <label>CV / Resume Image</label>
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png,image/webp,.pdf,application/pdf" />
+            <div class="dropzone-icon">⬆</div>
+            <div class="dropzone-title">Drop your CV here</div>
+            <div class="dropzone-sub">PDF · JPG · PNG · WEBP — max 10MB</div>
+          </div>
+          <div class="preview-wrap" id="previewWrap">
+            <img id="previewImg" src="" alt="CV Preview" />
+            <button class="preview-remove" id="previewRemove">✕</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="parseBtn" disabled>
+          Parse CV →
+        </button>
+
+        <div class="loading-status" id="loadingStatus">
+          <div class="spinner"></div>
+          <span id="loadingText">Initializing...</span>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+      </div>
+    </div>
+
+    <!-- Right: Info panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="dot" style="background: var(--accent3)"></div>
+        Pipeline Info
+      </div>
+      <div class="panel-body">
+        <div style="font-size: 13px; color: var(--text-dim); line-height: 1.8; font-family: var(--mono);">
+
+          <div style="margin-bottom: 20px;">
+            <div style="color: var(--accent); font-weight: 600; margin-bottom: 8px;">Node 1 — Vision Extraction</div>
+            <div>Model: <span style="color: var(--text)">llama-4-scout-17b</span></div>
+            <div>Task: Raw content extraction from image</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <div style="color: var(--accent); font-weight: 600; margin-bottom: 8px;">Node 2 — Structuring</div>
+            <div>Model: <span style="color: var(--text)">llama-3.3-70b-versatile</span></div>
+            <div>Task: Convert to typed JSON schema</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <div style="color: var(--accent); font-weight: 600; margin-bottom: 8px;">Node 3 — Validation</div>
+            <div>Engine: <span style="color: var(--text)">LangGraph conditional</span></div>
+            <div>Task: Validate + add metadata</div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 4px;">
+            <div style="color: var(--text-dim); font-size: 11px;">Output fields: personal_info · work_experience · education · skills · certifications · projects · publications · awards · volunteer</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Panel (full width) -->
+    <div class="panel output-panel" id="outputPanel">
+      <div class="panel-header">
+        <div class="dot" style="background: var(--accent3)"></div>
+        Parsed Output
+        <button class="copy-btn" id="copyBtn">Copy JSON</button>
+      </div>
+      <div class="panel-body">
+
+        <!-- Metadata -->
+        <div class="meta-grid" id="metaGrid"></div>
+
+        <!-- Warnings -->
+        <div class="warn-list" id="warnList"></div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('structured')">Structured View</button>
+          <button class="tab" onclick="switchTab('raw')">Raw JSON</button>
+        </div>
+
+        <!-- Structured view -->
+        <div class="sections-view show" id="structuredView"></div>
+
+        <!-- Raw JSON -->
+        <div class="json-output" id="rawJson"></div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentFile = null;
+  let parsedData = null;
+
+  // Drop zone logic
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const previewWrap = document.getElementById('previewWrap');
+  const previewImg = document.getElementById('previewImg');
+
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  document.getElementById('previewRemove').addEventListener('click', () => {
+    currentFile = null;
+    previewWrap.style.display = 'none';
+    previewImg.src = '';
+    previewImg.style.display = 'block';
+    const badge = document.getElementById('pdfBadge');
+    if (badge) badge.style.display = 'none';
+    fileInput.value = '';
+    updateParseBtn();
+  });
+
+  function handleFile(file) {
+    currentFile = file;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      previewImg.src = '';
+      previewImg.style.display = 'none';
+      // Show PDF badge instead
+      let badge = document.getElementById('pdfBadge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'pdfBadge';
+        badge.style.cssText = 'padding:32px;text-align:center;font-family:var(--mono);font-size:13px;color:var(--accent3)';
+        previewWrap.insertBefore(badge, previewWrap.firstChild);
+      }
+      badge.innerHTML = `📄 <strong>${file.name}</strong><br><span style="color:var(--text-dim);font-size:11px">${(file.size/1024).toFixed(0)} KB — PDF (pages will be processed sequentially)</span>`;
+      badge.style.display = 'block';
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImg.src = e.target.result;
+        previewImg.style.display = 'block';
+        const badge = document.getElementById('pdfBadge');
+        if (badge) badge.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+    previewWrap.style.display = 'block';
+    updateParseBtn();
+  }
+
+  document.getElementById('apiKey').addEventListener('input', updateParseBtn);
+
+  function updateParseBtn() {
+    const hasKey = document.getElementById('apiKey').value.trim().length > 0;
+    const hasFile = currentFile !== null;
+    document.getElementById('parseBtn').disabled = !(hasKey && hasFile);
+  }
+
+  // Pipeline node states
+  function setNodeState(nodeId, state) {
+    const el = document.getElementById('node-' + nodeId);
+    el.classList.remove('active', 'done');
+    if (state) el.classList.add(state);
+  }
+
+  function resetPipeline() {
+    ['upload','vision','structure','validate','output'].forEach(n => setNodeState(n, ''));
+  }
+
+  // Parse button
+  document.getElementById('parseBtn').addEventListener('click', async () => {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey || !currentFile) return;
+
+    const parseBtn = document.getElementById('parseBtn');
+    const loading = document.getElementById('loadingStatus');
+    const errorBox = document.getElementById('errorBox');
+    const loadingText = document.getElementById('loadingText');
+
+    parseBtn.disabled = true;
+    errorBox.classList.remove('show');
+    document.getElementById('outputPanel').classList.remove('show');
+    resetPipeline();
+    setNodeState('upload', 'done');
+
+    const steps = [
+      { node: 'vision', text: 'Node 1: Extracting content with Groq Vision (llama-4-scout)...' },
+      { node: 'structure', text: 'Node 2: Structuring JSON with LLM (llama-3.3-70b)...' },
+      { node: 'validate', text: 'Node 3: Validating output with LangGraph...' },
+    ];
+
+    let stepIdx = 0;
+    loading.classList.add('show');
+    loadingText.textContent = steps[0].text;
+    setNodeState(steps[0].node, 'active');
+
+    const stepInterval = setInterval(() => {
+      if (stepIdx < steps.length - 1) {
+        setNodeState(steps[stepIdx].node, 'done');
+        stepIdx++;
+        setNodeState(steps[stepIdx].node, 'active');
+        loadingText.textContent = steps[stepIdx].text;
+      }
+    }, 4000);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', currentFile);
+      formData.append('api_key', apiKey);
+
+      const res = await fetch('http://localhost:8000/parse', {
+        method: 'POST',
+        body: formData
+      });
+
+      clearInterval(stepInterval);
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || 'Parse failed');
+      }
+
+      const data = await res.json();
+      parsedData = data;
+
+      steps.forEach(s => setNodeState(s.node, 'done'));
+      setNodeState('output', 'done');
+      loading.classList.remove('show');
+
+      renderOutput(data);
+
+    } catch (err) {
+      clearInterval(stepInterval);
+      loading.classList.remove('show');
+      errorBox.textContent = '⚠ ' + err.message;
+      errorBox.classList.add('show');
+      resetPipeline();
+    } finally {
+      parseBtn.disabled = false;
+      updateParseBtn();
+    }
+  });
+
+  function renderOutput(data) {
+    const panel = document.getElementById('outputPanel');
+    panel.classList.add('show');
+
+    const meta = data.metadata || {};
+    const cvData = data.data || {};
+
+    // Metadata cards
+    const metaGrid = document.getElementById('metaGrid');
+    metaGrid.innerHTML = `
+      <div class="meta-card">
+        <div class="meta-value">${meta.total_pages_processed ?? 1}</div>
+        <div class="meta-label">Pages</div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-value">${meta.total_experience_entries ?? 0}</div>
+        <div class="meta-label">Experience</div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-value">${meta.total_education_entries ?? 0}</div>
+        <div class="meta-label">Education</div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-value">${meta.total_skills ?? 0}</div>
+        <div class="meta-label">Skills</div>
+      </div>
+    `;
+
+    // Warnings
+    const warns = meta.validation_warnings || [];
+    const warnList = document.getElementById('warnList');
+    if (warns.length > 0) {
+      warnList.innerHTML = warns.map(w => `<div class="warn-item">${w}</div>`).join('');
+      warnList.classList.add('show');
+    }
+
+    // Structured view
+    const sv = document.getElementById('structuredView');
+    sv.innerHTML = buildStructuredView(cvData);
+
+    // Raw JSON
+    document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function buildStructuredView(d) {
+    let html = '';
+
+    // Personal Info
+    const p = d.personal_info || {};
+    if (Object.values(p).some(v => v)) {
+      html += section('👤 Personal Info', `
+        ${kvRow('Name', p.full_name)}
+        ${kvRow('Title', p.title)}
+        ${kvRow('Email', p.email)}
+        ${kvRow('Phone', p.phone)}
+        ${kvRow('Location', p.location)}
+        ${kvRow('LinkedIn', p.linkedin)}
+        ${kvRow('GitHub', p.github)}
+        ${kvRow('Website', p.website)}
+      `);
+    }
+
+    if (d.summary) {
+      html += section('📝 Summary', `<div style="color:var(--text); line-height:1.7">${d.summary}</div>`);
+    }
+
+    // Work experience
+    const work = d.work_experience || [];
+    if (work.length) {
+      const cards = work.map(j => `
+        <div class="entry-card">
+          <div class="entry-title">${j.position || '—'} @ ${j.company || '—'}</div>
+          <div class="entry-sub">${[j.start_date, j.end_date].filter(Boolean).join(' – ')}${j.location ? ' · ' + j.location : ''}</div>
+          ${j.description ? `<div style="color:var(--text-dim); font-size:12px; margin-bottom:6px">${j.description}</div>` : ''}
+          ${(j.achievements||[]).map(a => `<div style="font-size:11px; color:var(--text-dim); padding-left:10px">• ${a}</div>`).join('')}
+        </div>
+      `).join('');
+      html += section('💼 Work Experience', cards);
+    }
+
+    // Education
+    const edu = d.education || [];
+    if (edu.length) {
+      const cards = edu.map(e => `
+        <div class="entry-card">
+          <div class="entry-title">${e.degree || ''}${e.field_of_study ? ' in ' + e.field_of_study : ''}</div>
+          <div class="entry-sub">${e.institution || '—'}${[e.start_date, e.end_date].filter(Boolean).length ? ' · ' + [e.start_date, e.end_date].filter(Boolean).join(' – ') : ''}</div>
+          ${e.gpa ? `<div style="font-size:11px">GPA: ${e.gpa}</div>` : ''}
+          ${e.honors ? `<div style="font-size:11px; color:var(--accent3)">${e.honors}</div>` : ''}
+        </div>
+      `).join('');
+      html += section('🎓 Education', cards);
+    }
+
+    // Skills
+    const skills = d.skills || {};
+    const allSkillsHtml = [
+      ...(skills.technical||[]).map(s => `<span class="tag">${s}</span>`),
+      ...(skills.tools||[]).map(s => `<span class="tag">${s}</span>`),
+      ...(skills.soft||[]).map(s => `<span class="tag green">${s}</span>`),
+    ].join('');
+    const langs = (skills.languages||[]).map(l => `<span class="tag green">${l.language}${l.proficiency ? ' · ' + l.proficiency : ''}</span>`).join('');
+    if (allSkillsHtml || langs) {
+      html += section('⚡ Skills', (allSkillsHtml || '') + (langs ? `<div style="margin-top:8px">${langs}</div>` : ''));
+    }
+
+    // Certifications
+    const certs = d.certifications || [];
+    if (certs.length) {
+      const cards = certs.map(c => `
+        <div class="entry-card">
+          <div class="entry-title">${c.name}</div>
+          <div class="entry-sub">${[c.issuer, c.date].filter(Boolean).join(' · ')}</div>
+          ${c.credential_id ? `<div style="font-size:11px; color:var(--text-dim)">ID: ${c.credential_id}</div>` : ''}
+        </div>
+      `).join('');
+      html += section('🏅 Certifications', cards);
+    }
+
+    // Projects
+    const projects = d.projects || [];
+    if (projects.length) {
+      const cards = projects.map(pr => `
+        <div class="entry-card">
+          <div class="entry-title">${pr.name}</div>
+          ${pr.description ? `<div style="font-size:12px; color:var(--text-dim); margin-bottom:6px">${pr.description}</div>` : ''}
+          ${(pr.technologies||[]).map(t => `<span class="tag">${t}</span>`).join('')}
+        </div>
+      `).join('');
+      html += section('🚀 Projects', cards);
+    }
+
+    return html;
+  }
+
+  function section(title, content) {
+    return `
+      <div class="section-block">
+        <div class="section-title">${title}</div>
+        <div class="section-content">${content}</div>
+      </div>
+    `;
+  }
+
+  function kvRow(key, val) {
+    if (!val) return '';
+    return `<div class="kv-row"><span class="kv-key">${key}</span><span class="kv-val">${val}</span></div>`;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('structuredView').classList.toggle('show', tab === 'structured');
+    document.getElementById('rawJson').classList.toggle('show', tab === 'raw');
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(JSON.stringify(parsedData, null, 2));
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy JSON', 2000);
+  });
+</script>
+</body>
+</html>
